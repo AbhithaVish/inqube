@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Completion &amp; Rejection Dashboard</title>
+<link rel="icon" href="free-30-instagram-stories-icons46_122593.ico" type="image/ico">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --ink: #172033;
+  --muted: #6b7280;
+  --line: #e7ebf2;
+  --blue: #315efb;
+  --blue-soft: #edf1ff;
+  --teal: #0f9d8a;
+  --teal-soft: #e8f7f3;
+  --orange: #e58b28;
+  --orange-soft: #fff4e5;
+  --red: #dc3545;
+  --red-soft: #fdecee;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 Inter, "Segoe UI", Arial, sans-serif;
+}
+header {
+  background: #111c35;
+  color: #fff;
+  padding: 20px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+h1 { font-size: 21px; margin: 0 0 4px; }
+header p { margin: 0; color: #bdc8dd; font-size: 13px; }
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.file-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1f2f54;
+  color: #dbe6ff;
+  border: 1px solid #32497a;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wrap { max-width: 1560px; margin: auto; padding: 22px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 15px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity .15s ease, transform .1s ease;
+}
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: translateY(1px); }
+.btn.secondary { background: #263653; }
+.btn.light { background: var(--blue-soft); color: #294bd2; }
+.btn.danger-outline { background: transparent; border: 1px solid #4c6088; color: #e2e8f5; }
+.btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+
+/* Blank / Empty Upload State */
+.empty-state {
+  min-height: calc(100vh - 140px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+}
+.upload-box {
+  background: var(--card);
+  border: 2px dashed #c8d3e6;
+  border-radius: 18px;
+  padding: 48px 36px;
+  max-width: 620px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(17, 28, 53, 0.06);
+  transition: border-color .2s ease, background .2s ease;
+}
+.upload-box.dragover {
+  border-color: var(--blue);
+  background: #f5f8ff;
+}
+.upload-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 16px;
+  border-radius: 14px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+.upload-box h2 { margin: 0 0 8px; font-size: 20px; }
+.upload-box p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+.upload-hints {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+  line-height: 1.6;
+}
+.upload-hints code {
+  background: #f1f4f9;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #334155;
+  font-size: 11px;
+}
+.error-banner {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--red-soft);
+  color: #9b1c1c;
+  border: 1px solid #f5c2c7;
+  border-radius: 8px;
+  font-size: 13px;
+  display: none;
+}
+
+/* Dashboard Layout */
+.hidden { display: none !important; }
+.filters {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(135px, 1fr));
+  gap: 12px;
+  background: var(--card);
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+select, input {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #dce2ec;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+  font-size: 13px;
+}
+select:focus, input:focus { border-color: var(--blue); }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin: 16px 0;
+}
+.card, .panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 17px;
+  box-shadow: 0 2px 8px rgba(24, 41, 75, 0.03);
+}
+.card.rejected-card {
+  border-color: #f6cfd3;
+  background: linear-gradient(180deg, #fff 0%, #fff8f8 100%);
+}
+.kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.card.rejected-card .kpi-label { color: #b4232e; }
+.kpi { font-size: 28px; font-weight: 750; margin: 5px 0; }
+.card.rejected-card .kpi { color: var(--red); }
+.kpi-note { font-size: 12px; color: var(--muted); }
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.grid2-even {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.panel h2 { font-size: 15px; margin: 0; }
+.chartbox { height: 290px; position: relative; }
+.chartbox.tall { height: 330px; }
+
+.tabs {
+  display: inline-flex;
+  background: #f0f3f8;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+.tab-btn {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.table-wrap {
+  overflow: auto;
+  max-height: 410px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  font-size: 12px;
+}
+th, td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  background: #f7f8fb;
+  color: #596579;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-weight: 700;
+}
+th.sticky-col, td.sticky-col {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+  border-right: 1px solid var(--line);
+}
+th.sticky-col { background: #f7f8fb; z-index: 3; }
+tbody tr:hover td { background: #f8faff; }
+tfoot td {
+  background: #f7f8fb;
+  font-weight: 700;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  border-top: 2px solid #dce2ec;
+}
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.center { text-align: center; font-variant-numeric: tabular-nums; }
+.heat-cell { border-radius: 4px; font-weight: 600; }
+
+.pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--teal-soft);
+  color: #087b68;
+  font-weight: 700;
+  font-size: 11px;
+}
+.pill.rejected { background: var(--red-soft); color: #b4232e; }
+.pill.other { background: var(--orange-soft); color: #9b5b09; }
+.pill-filter {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pill-filter.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.pill-filter.rej.active {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.sectionhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 22px 0 10px;
+}
+.sectionhead h2 { margin: 0; font-size: 16px; }
+.small { font-size: 12px; color: var(--muted); }
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+.clickable-row { cursor: pointer; }
+.wrap-cell { white-space: normal; min-width: 180px; max-width: 320px; }
+
+@media (max-width: 1100px) {
+  .filters { grid-template-columns: repeat(3, 1fr); }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+  .grid2, .grid2-even { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 12px; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .cards { grid-template-columns: 1fr 1fr; }
+  .kpi { font-size: 22px; }
+  header { padding: 16px; }
+  .upload-box { padding: 30px 18px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Job Completion &amp; Rejection Dashboard</h1>
+    <p>Daily &amp; monthly employee-wise job completion · Customer-wise rejected job analytics</p>
+    <div id="fileMeta" class="header-meta hidden">
+      <span class="file-badge" id="loadedFileBadge"></span>
+    </div>
+  </div>
+  <div class="actions">
+    <label class="btn" for="fileInput" style="margin:0;cursor:pointer">Upload Excel / CSV</label>
+    <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" style="display:none">
+    <button class="btn light hidden" id="exportBtn">Export Filtered CSV</button>
+    <button class="btn danger-outline hidden" id="clearBtn">Clear Data</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Blank state until file is uploaded -->
+  <section id="emptyState" class="empty-state">
+    <div class="upload-box" id="dropZone">
+      <div class="upload-icon">&#128202;</div>
+      <h2>No Data Loaded</h2>
+      <p>Upload your Job Tracker Excel (<code>.xlsx</code>, <code>.xls</code>) or <code>.csv</code> file to generate daily, monthly, employee-wise completion and customer-wise rejection reports.</p>
+      <label class="btn" for="fileInput" style="cursor:pointer">Choose File to Upload</label>
+      <div id="uploadError" class="error-banner"></div>
+      <div class="upload-hints">
+        <strong>Supported columns:</strong>
+        <code>JobID</code>, <code>JobStatus</code>, <code>Customer</code>, <code>JobCategory</code>, <code>CompletedBy</code>, <code>CompletingDateTime</code>, <code>RejectedBy</code>, <code>RejectedDateTime</code>, <code>ReasonForReject</code>, <code>AssignedTo</code>, <code>StyleCode</code>, <code>LatestRemark</code>.<br>
+        <strong>Note:</strong> All charts and tables remain blank until a valid file is uploaded. Data stays 100% in your browser.
+      </div>
+    </div>
+  </section>
+
+  <!-- Main dashboard (hidden until a file is uploaded) -->
+  <div id="dashboardContent" class="hidden">
+    <div class="filters">
+      <div>
+        <label for="view">Primary View</label>
+        <select id="view">
+          <option value="daily">Daily completion</option>
+          <option value="monthly">Monthly completion</option>
+        </select>
+      </div>
+      <div>
+        <label for="year">Year</label>
+        <select id="year"></select>
+      </div>
+      <div>
+        <label for="month">Month</label>
+        <select id="month"><option value="all">All months</option></select>
+      </div>
+      <div>
+        <label for="person">Employee</label>
+        <select id="person"><option value="all">All employees</option></select>
+      </div>
+      <div>
+        <label for="customer">Customer</label>
+        <select id="customer"><option value="all">All customers</option></select>
+      </div>
+      <div>
+        <label for="category">Job Category</label>
+        <select id="category"><option value="all">All categories</option></select>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="kpi-label">Completed Jobs</div>
+        <div class="kpi" id="kpiCompleted">0</div>
+        <div class="kpi-note">Status = COMPLETED in period</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Completion Days</div>
+        <div class="kpi" id="kpiDays">0</div>
+        <div class="kpi-note">Days with &ge;1 completed job</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Avg / Completion Day</div>
+        <div class="kpi" id="kpiAvg">0.0</div>
+        <div class="kpi-note">Completed jobs &divide; completion days</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Active Employees</div>
+        <div class="kpi" id="kpiEmployees">0</div>
+        <div class="kpi-note">Unique employees completing jobs</div>
+      </div>
+      <div class="card rejected-card">
+        <div class="kpi-label">Rejected Jobs</div>
+        <div class="kpi" id="kpiRejected">0</div>
+        <div class="kpi-note" id="kpiRejectedNote">0 customers affected</div>
+      </div>
+    </div>
+
+    <!-- Row 1: Daily/Monthly Trend (Total or Employee-wise) + Status Breakdown -->
+    <div class="grid2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="trendTitle">Daily completed jobs</h2>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-trend-mode="stacked">Employee-wise Stacked</button>
+            <button type="button" class="tab-btn" data-trend-mode="total">Total Only</button>
+          </div>
+        </div>
+        <div class="chartbox"><canvas id="trendChart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Job status breakdown</h2>
+          <span class="small" id="statusTotalNote"></span>
+        </div>
+        <div class="chartbox"><canvas id="statusChart"></canvas></div>
+      </section>
+    </div>
+
+    <!-- Row 2: Dedicated Employee-wise Daily Job Completion Chart & Table -->
+    <div class="sectionhead">
+      <h2>Employee-wise Daily Job Completion</h2>
+      <span class="small" id="empDailySummary"></span>
+    </div>
+    <div class="grid2-even">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Employee-wise daily completion chart</h2>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-emp-chart="grouped">Grouped</button>
+            <button type="button" class="tab-btn" data-emp-chart="stacked">Stacked</button>
+            <button type="button" class="tab-btn" data-emp-chart="line">Lines</button>
+          </div>
+        </div>
+        <div class="chartbox tall"><canvas id="empDailyChart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Employee-wise daily completion table</h2>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-emp-table="matrix">Daily Matrix</button>
+            <button type="button" class="tab-btn" data-emp-table="log">Daily Breakdown</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="empDailyTableWrap">
+          <table id="empDailyTable">
+            <thead id="empDailyHead"></thead>
+            <tbody id="empDailyBody"></tbody>
+            <tfoot id="empDailyFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Row 3: Employee Ranking / Monthly Employee Matrix & Period Summary -->
+    <div class="sectionhead">
+      <h2>Employee-wise Summary &amp; Period Breakdown</h2>
+      <span class="small">Switch between overall ranking and monthly employee-wise matrix</span>
+    </div>
+    <div class="grid2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Employee completion categorization</h2>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-emp-summary="ranking">Ranking</button>
+            <button type="button" class="tab-btn" data-emp-summary="monthly">Monthly Matrix</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="employeeHead"></thead>
+            <tbody id="employeeRows"></tbody>
+            <tfoot id="employeeFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="periodTitle">Daily completion summary</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / Month</th>
+                <th class="num">Completed</th>
+                <th class="num">Employees</th>
+                <th>Top Employee</th>
+              </tr>
+            </thead>
+            <tbody id="periodRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Row 4: Customer-wise Rejected Job Count (Chart & Table) -->
+    <div class="sectionhead">
+      <h2>Rejected Job Count &mdash; Customer-wise</h2>
+      <span class="small" id="rejectedSectionNote"></span>
+    </div>
+    <div class="grid2-even">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Customer-wise rejected jobs chart</h2>
+          <span class="small">Sorted by rejected count</span>
+        </div>
+        <div class="chartbox tall"><canvas id="rejectedChart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Customer-wise rejected jobs table</h2>
+          <span class="small">Click a row to filter job records</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th class="num">Rejected</th>
+                <th class="num">Share</th>
+                <th class="num">Total Jobs</th>
+                <th class="num">Reject Rate</th>
+                <th>Latest Reject Reason</th>
+              </tr>
+            </thead>
+            <tbody id="rejectedCustomerRows"></tbody>
+            <tfoot id="rejectedCustomerFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Row 5: Job Records -->
+    <div class="sectionhead">
+      <h2>Job Records</h2>
+      <span class="small" id="recordCount"></span>
+    </div>
+    <section class="panel">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <input id="search" placeholder="Search Job ID, customer, employee, style, category, remark, reject reason..." style="max-width:460px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="statusQuickFilters">
+          <button type="button" class="pill-filter active" data-status-filter="all">All Statuses</button>
+          <button type="button" class="pill-filter" data-status-filter="COMPLETED">Completed</button>
+          <button type="button" class="pill-filter rej" data-status-filter="REJECTED">Rejected</button>
+          <button type="button" class="pill-filter" data-status-filter="OTHER">Other</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Status</th>
+              <th>Customer</th>
+              <th>Style</th>
+              <th>Category</th>
+              <th>Completed By</th>
+              <th>Completion Date</th>
+              <th>Rejected By</th>
+              <th>Rejected Date</th>
+              <th>Reject Reason / Latest Remark</th>
+            </tr>
+          </thead>
+          <tbody id="jobRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="small" style="margin:14px 2px">
+      Completed jobs are counted where <code>JobStatus = COMPLETED</code> grouped by <code>CompletingDateTime</code>.
+      Rejected jobs are counted where <code>JobStatus = REJECTED</code> grouped by <code>RejectedDateTime</code> (with fallback to <code>JobSentTime</code>) and categorized by <code>Customer</code>.
+    </p>
+  </div>
+</main>
+
+<script>
+let jobs = [];
+let loadedFileName = '';
+let trendChart = null;
+let statusChart = null;
+let empDailyChart = null;
+let rejectedChart = null;
+
+let trendMode = 'stacked';      // 'stacked' | 'total'
+let empChartType = 'grouped';   // 'grouped' | 'stacked' | 'line'
+let empTableMode = 'matrix';    // 'matrix' | 'log'
+let empSummaryMode = 'ranking'; // 'ranking' | 'monthly'
+let statusQuickFilter = 'all';  // 'all' | 'COMPLETED' | 'REJECTED' | 'OTHER'
+
+const PALETTE = [
+  '#315efb', '#0f9d8a', '#e58b28', '#8b6bd6', '#dc3545',
+  '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#6366f1',
+  '#14b8a6', '#f97316', '#84cc16', '#a855f7', '#06b6d4',
+  '#64748b'
+];
+
+const months = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const $ = id => document.getElementById(id);
+
+function clean(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  return (s === 'NaN' || s === 'nan' || s === 'null' || s === 'undefined') ? '' : s;
+}
+
+function esc(s) {
+  return clean(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function normalizeDateValue(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date && !isNaN(v)) {
+    const y = v.getFullYear();
+    const m = String(v.getMonth() + 1).padStart(2, '0');
+    const d = String(v.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  if (typeof v === 'number' && isFinite(v)) {
+    if (typeof XLSX !== 'undefined' && XLSX.SSF && XLSX.SSF.parse_date_code) {
+      const dt = XLSX.SSF.parse_date_code(v);
+      if (dt && dt.y && dt.m && dt.d) {
+        return `${dt.y}-${String(dt.m).padStart(2, '0')}-${String(dt.d).padStart(2, '0')}`;
+      }
+    }
+    const epoch = new Date(Math.round((v - 25569) * 86400 * 1000));
+    if (!isNaN(epoch)) {
+      return `${epoch.getUTCFullYear()}-${String(epoch.getUTCMonth() + 1).padStart(2, '0')}-${String(epoch.getUTCDate()).padStart(2, '0')}`;
+    }
+  }
+  const s = clean(v);
+  if (!s) return '';
+  let m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) {
+    return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+  }
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]), yr = m[3];
+    // Handle DD/MM/YYYY vs MM/DD/YYYY cleanly
+    const day = a > 12 ? a : (b > 12 ? b : b);
+    const mon = a > 12 ? b : (b > 12 ? a : a);
+    return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+  const d = new Date(s);
+  if (!isNaN(d)) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function normalizeRow(raw) {
+  // Build case-insensitive & space/underscore-insensitive field lookup
+  const map = {};
+  Object.keys(raw).forEach(k => {
+    map[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = raw[k];
+  });
+  const pick = (...keys) => {
+    for (const k of keys) {
+      const val = map[k.toLowerCase().replace(/[^a-z0-9]/g, '')];
+      if (val !== undefined && val !== null && String(val).trim() !== '') return val;
+    }
+    return null;
+  };
+  return {
+    JobID: clean(pick('JobID', 'Job ID', 'JobNo', 'ID')),
+    JobSentTime: normalizeDateValue(pick('JobSentTime', 'Job Sent Time', 'SentTime', 'CreatedDate')),
+    JobStatus: clean(pick('JobStatus', 'Job Status', 'Status')).toUpperCase(),
+    Customer: clean(pick('Customer', 'CustomerName', 'Buyer', 'Client')) || 'Unspecified Customer',
+    Season: clean(pick('Season')),
+    StyleCode: clean(pick('StyleCode', 'Style Code', 'Style')),
+    JobCategory: clean(pick('JobCategory', 'Job Category', 'Category')),
+    COEAssignee: clean(pick('COEAssignee', 'COE Assignee')),
+    AssignedTo: clean(pick('AssignedTo', 'Assigned To')),
+    AssignedTime: normalizeDateValue(pick('AssignedTime', 'Assigned Time')),
+    CompletedBy: clean(pick('CompletedBy', 'Completed By')),
+    CompletingDateTime: normalizeDateValue(pick('CompletingDateTime', 'Completing Date Time', 'CompletionDate', 'CompletedDate')),
+    ReasonForReject: clean(pick('ReasonForReject', 'Reason For Reject', 'RejectReason', 'RejectionReason')),
+    RejectedBy: clean(pick('RejectedBy', 'Rejected By')),
+    RejectedDateTime: normalizeDateValue(pick('RejectedDateTime', 'Rejected Date Time', 'RejectedDate', 'RejectDate')),
+    LatestRemark: clean(pick('LatestRemark', 'Latest Remark', 'Remark', 'Remarks')),
+    ReasonForHold: clean(pick('ReasonForHold', 'Reason For Hold'))
+  };
+}
+
+function isCompleted(j) { return j.JobStatus === 'COMPLETED'; }
+function isRejected(j) { return j.JobStatus === 'REJECTED'; }
+
+function completionDateOf(j) {
+  return j.CompletingDateTime || '';
+}
+
+function effectiveDateOf(j) {
+  if (isCompleted(j)) return j.CompletingDateTime || j.JobSentTime || j.AssignedTime || '';
+  if (isRejected(j)) return j.RejectedDateTime || j.JobSentTime || j.AssignedTime || '';
+  return j.CompletingDateTime || j.RejectedDateTime || j.JobSentTime || j.AssignedTime || '';
+}
+
+function employeeOfCompleted(j) {
+  return j.CompletedBy || 'Not specified';
+}
+
+function employeeMatches(j, selectedPerson) {
+  if (selectedPerson === 'all') return true;
+  if (isCompleted(j)) return j.CompletedBy === selectedPerson;
+  if (isRejected(j)) return (j.RejectedBy === selectedPerson) || (j.AssignedTo === selectedPerson);
+  return (j.CompletedBy === selectedPerson) || (j.AssignedTo === selectedPerson) || (j.RejectedBy === selectedPerson);
+}
+
+function unique(vals) {
+  return [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+function destroyCharts() {
+  [trendChart, statusChart, empDailyChart, rejectedChart].forEach(c => {
+    if (c) c.destroy();
+  });
+  trendChart = statusChart = empDailyChart = rejectedChart = null;
+}
+
+function setAppLoadedState(loaded) {
+  if (loaded) {
+    $('emptyState').classList.add('hidden');
+    $('dashboardContent').classList.remove('hidden');
+    $('exportBtn').classList.remove('hidden');
+    $('clearBtn').classList.remove('hidden');
+    $('fileMeta').classList.remove('hidden');
+    $('loadedFileBadge').textContent = `${loadedFileName} · ${jobs.length.toLocaleString()} records`;
+  } else {
+    destroyCharts();
+    $('dashboardContent').classList.add('hidden');
+    $('emptyState').classList.remove('hidden');
+    $('exportBtn').classList.add('hidden');
+    $('clearBtn').classList.add('hidden');
+    $('fileMeta').classList.add('hidden');
+    $('loadedFileBadge').textContent = '';
+    $('fileInput').value = '';
+  }
+}
+
+function populateFilters() {
+  const years = unique(jobs.map(j => effectiveDateOf(j).slice(0, 4)).filter(Boolean));
+  $('year').innerHTML = '<option value="all">All years</option>' +
+    years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join('');
+  if (years.length) $('year').value = years[years.length - 1];
+
+  $('month').innerHTML = '<option value="all">All months</option>' +
+    months.map((m, i) => `<option value="${String(i + 1).padStart(2, '0')}">${m}</option>`).join('');
+
+  const employees = unique([
+    ...jobs.filter(isCompleted).map(j => j.CompletedBy),
+    ...jobs.filter(isRejected).map(j => j.RejectedBy),
+    ...jobs.map(j => j.AssignedTo)
+  ]);
+  $('person').innerHTML = '<option value="all">All employees</option>' +
+    employees.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+  const customers = unique(jobs.map(j => j.Customer));
+  $('customer').innerHTML = '<option value="all">All customers</option>' +
+    customers.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+  const categories = unique(jobs.map(j => j.JobCategory));
+  $('category').innerHTML = '<option value="all">All categories</option>' +
+    categories.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+}
+
+function getFilteredJobs() {
+  const y = $('year').value;
+  const m = $('month').value;
+  const p = $('person').value;
+  const cust = $('customer').value;
+  const cat = $('category').value;
+
+  return jobs.filter(j => {
+    const d = effectiveDateOf(j);
+    if (y !== 'all' && d.slice(0, 4) !== y) return false;
+    if (m !== 'all' && d.slice(5, 7) !== m) return false;
+    if (cust !== 'all' && j.Customer !== cust) return false;
+    if (cat !== 'all' && j.JobCategory !== cat) return false;
+    if (!employeeMatches(j, p)) return false;
+    return true;
+  });
+}
+
+function formatPeriodLabel(key, isDaily) {
+  if (!isDaily) {
+    const mIdx = Number(key.slice(5, 7)) - 1;
+    return `${months[mIdx] || key.slice(5, 7)} ${key.slice(0, 4)}`;
+  }
+  return key;
+}
+
+function render() {
+  if (!jobs.length) return;
+
+  const data = getFilteredJobs();
+  const completed = data.filter(j => isCompleted(j) && completionDateOf(j));
+  const rejected = data.filter(isRejected);
+
+  // KPIs
+  const completionDays = new Set(completed.map(completionDateOf)).size;
+  const activeEmployees = new Set(completed.map(j => j.CompletedBy).filter(Boolean)).size;
+  const rejCustomers = new Set(rejected.map(j => j.Customer)).size;
+  const rejRate = data.length ? ((rejected.length / data.length) * 100).toFixed(1) : '0.0';
+
+  $('kpiCompleted').textContent = completed.length.toLocaleString();
+  $('kpiDays').textContent = completionDays.toLocaleString();
+  $('kpiAvg').textContent = (completionDays ? (completed.length / completionDays) : 0).toFixed(1);
+  $('kpiEmployees').textContent = activeEmployees.toLocaleString();
+  $('kpiRejected').textContent = rejected.length.toLocaleString();
+  $('kpiRejectedNote').textContent = `${rejCustomers} customer${rejCustomers === 1 ? '' : 's'} · ${rejRate}% of jobs`;
+
+  renderTrendAndStatus(data, completed);
+  renderEmployeeDaily(completed);
+  renderEmployeeSummaryAndPeriod(completed);
+  renderCustomerRejected(data, rejected);
+  renderRecordsTable(data);
+}
+
+function renderTrendAndStatus(data, completed) {
+  const isDaily = $('view').value === 'daily';
+  $('trendTitle').textContent = isDaily
+    ? 'Daily completed jobs (Employee-wise)'
+    : 'Monthly completed jobs (Employee-wise)';
+
+  const periodKeys = unique(completed.map(j => {
+    const d = completionDateOf(j);
+    return isDaily ? d : d.slice(0, 7);
+  }));
+  const labels = periodKeys.map(k => formatPeriodLabel(k, isDaily));
+
+  const empTotals = {};
+  completed.forEach(j => {
+    const e = employeeOfCompleted(j);
+    empTotals[e] = (empTotals[e] || 0) + 1;
+  });
+  const sortedEmps = Object.keys(empTotals).sort((a, b) => empTotals[b] - empTotals[a]);
+
+  let datasets = [];
+  if (trendMode === 'stacked') {
+    datasets = sortedEmps.map((emp, idx) => {
+      const byKey = {};
+      completed.forEach(j => {
+        if (employeeOfCompleted(j) !== emp) return;
+        const d = completionDateOf(j);
+        const k = isDaily ? d : d.slice(0, 7);
+        byKey[k] = (byKey[k] || 0) + 1;
+      });
+      return {
+        label: emp,
+        data: periodKeys.map(k => byKey[k] || 0),
+        backgroundColor: PALETTE[idx % PALETTE.length],
+        borderRadius: 3
+      };
+    });
+  } else {
+    const byKey = {};
+    completed.forEach(j => {
+      const d = completionDateOf(j);
+      const k = isDaily ? d : d.slice(0, 7);
+      byKey[k] = (byKey[k] || 0) + 1;
+    });
+    datasets = [{
+      label: 'Completed jobs',
+      data: periodKeys.map(k => byKey[k] || 0),
+      backgroundColor: '#315efb',
+      borderRadius: 5
+    }];
+  }
+
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart($('trendChart'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: trendMode === 'stacked' && sortedEmps.length <= 18, position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { stacked: trendMode === 'stacked' },
+        y: { stacked: trendMode === 'stacked', beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  // Status doughnut
+  const statuses = {};
+  data.forEach(j => {
+    const s = j.JobStatus || 'UNKNOWN';
+    statuses[s] = (statuses[s] || 0) + 1;
+  });
+  const statusLabels = Object.keys(statuses).sort((a, b) => statuses[b] - statuses[a]);
+  const statusColorMap = {
+    COMPLETED: '#0f9d8a',
+    REJECTED: '#dc3545',
+    CANCELED: '#e58b28',
+    HOLD: '#8b6bd6',
+    IN_PROGRESS: '#315efb'
+  };
+  $('statusTotalNote').textContent = `${data.length.toLocaleString()} total jobs`;
+  if (statusChart) statusChart.destroy();
+  statusChart = new Chart($('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: statusLabels,
+      datasets: [{
+        data: statusLabels.map(s => statuses[s]),
+        backgroundColor: statusLabels.map((s, i) => statusColorMap[s] || PALETTE[(i + 5) % PALETTE.length])
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderEmployeeDaily(completed) {
+  const dates = unique(completed.map(completionDateOf));
+  const empTotals = {};
+  const matrix = {}; // emp -> { date -> count }
+  const dayTotals = {};
+  const dayCatMap = {}; // date|emp -> Set(categories)
+
+  completed.forEach(j => {
+    const d = completionDateOf(j);
+    const e = employeeOfCompleted(j);
+    empTotals[e] = (empTotals[e] || 0) + 1;
+    dayTotals[d] = (dayTotals[d] || 0) + 1;
+    if (!matrix[e]) matrix[e] = {};
+    matrix[e][d] = (matrix[e][d] || 0) + 1;
+    const key = `${d}|${e}`;
+    if (!dayCatMap[key]) dayCatMap[key] = new Set();
+    if (j.JobCategory) dayCatMap[key].add(j.JobCategory);
+  });
+
+  const employees = Object.keys(empTotals).sort((a, b) => empTotals[b] - empTotals[a]);
+  $('empDailySummary').textContent = `${employees.length} employee${employees.length === 1 ? '' : 's'} across ${dates.length} day${dates.length === 1 ? '' : 's'}`;
+
+  // 1. Employee-wise Daily Chart
+  const isLine = empChartType === 'line';
+  const isStacked = empChartType === 'stacked';
+  const datasets = employees.map((emp, idx) => {
+    const color = PALETTE[idx % PALETTE.length];
+    return {
+      label: emp,
+      data: dates.map(d => (matrix[emp] && matrix[emp][d]) || 0),
+      backgroundColor: isLine ? color : color,
+      borderColor: color,
+      borderWidth: isLine ? 2 : 0,
+      fill: false,
+      tension: 0.25,
+      borderRadius: isLine ? 0 : 4
+    };
+  });
+
+  if (empDailyChart) empDailyChart.destroy();
+  empDailyChart = new Chart($('empDailyChart'), {
+    type: isLine ? 'line' : 'bar',
+    data: { labels: dates, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: employees.length <= 20,
+          position: 'bottom',
+          labels: { boxWidth: 11, font: { size: 11 } }
+        }
+      },
+      scales: {
+        x: { stacked: isStacked },
+        y: { stacked: isStacked, beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  // 2. Employee-wise Daily Table
+  const thead = $('empDailyHead');
+  const tbody = $('empDailyBody');
+  const tfoot = $('empDailyFoot');
+
+  if (!completed.length) {
+    thead.innerHTML = '<tr><th>Employee</th><th>Completed</th></tr>';
+    tbody.innerHTML = '<tr><td colspan="2" class="empty">No completed jobs in this filter</td></tr>';
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  if (empTableMode === 'matrix') {
+    let maxCell = 1;
+    employees.forEach(e => dates.forEach(d => {
+      if ((matrix[e][d] || 0) > maxCell) maxCell = matrix[e][d];
+    }));
+
+    thead.innerHTML = `<tr>
+      <th class="sticky-col">Employee</th>
+      ${dates.map(d => `<th class="center">${esc(d.slice(5))}</th>`).join('')}
+      <th class="num">Total</th>
+      <th class="num">Avg/Active Day</th>
+    </tr>`;
+
+    tbody.innerHTML = employees.map(emp => {
+      let activeDays = 0;
+      const cells = dates.map(d => {
+        const val = matrix[emp][d] || 0;
+        if (val > 0) activeDays++;
+        const alpha = val ? Math.min(0.32, 0.08 + (val / maxCell) * 0.24) : 0;
+        const style = val ? `background:rgba(49,94,251,${alpha.toFixed(2)});color:#163399;font-weight:700;` : 'color:#b5becd;';
+        return `<td class="center" style="${style}">${val || '-'}</td>`;
+      }).join('');
+      const total = empTotals[emp];
+      const avg = activeDays ? (total / activeDays).toFixed(1) : '0.0';
+      return `<tr>
+        <td class="sticky-col"><b>${esc(emp)}</b></td>
+        ${cells}
+        <td class="num"><b>${total}</b></td>
+        <td class="num">${avg}</td>
+      </tr>`;
+    }).join('');
+
+    tfoot.innerHTML = `<tr>
+      <td class="sticky-col">Daily Total</td>
+      ${dates.map(d => `<td class="center">${dayTotals[d] || 0}</td>`).join('')}
+      <td class="num">${completed.length}</td>
+      <td class="num">${(dates.length ? completed.length / dates.length : 0).toFixed(1)}</td>
+    </tr>`;
+  } else {
+    // Daily breakdown log sorted by Date desc, Count desc
+    const logRows = [];
+    dates.slice().reverse().forEach(d => {
+      const empsOnDay = employees.filter(e => matrix[e][d] > 0)
+        .sort((a, b) => matrix[b][d] - matrix[a][d]);
+      empsOnDay.forEach(e => {
+        const count = matrix[e][d];
+        const share = dayTotals[d] ? ((count / dayTotals[d]) * 100).toFixed(1) : '0.0';
+        const cats = [...(dayCatMap[`${d}|${e}`] || [])].join(', ');
+        logRows.push({ d, e, count, share, cats });
+      });
+    });
+
+    thead.innerHTML = `<tr>
+      <th>Date</th>
+      <th>Employee</th>
+      <th class="num">Completed Jobs</th>
+      <th class="num">% of Day</th>
+      <th>Categories</th>
+    </tr>`;
+
+    tbody.innerHTML = logRows.map(r => `<tr>
+      <td>${esc(r.d)}</td>
+      <td><b>${esc(r.e)}</b></td>
+      <td class="num"><b>${r.count}</b></td>
+      <td class="num">${r.share}%</td>
+      <td class="wrap-cell" title="${esc(r.cats)}">${esc(r.cats) || '<span class="small">—</span>'}</td>
+    </tr>`).join('');
+
+    tfoot.innerHTML = `<tr>
+      <td colspan="2">Total (${logRows.length} employee-day entries)</td>
+      <td class="num">${completed.length}</td>
+      <td class="num">100%</td>
+      <td></td>
+    </tr>`;
+  }
+}
+
+function renderEmployeeSummaryAndPeriod(completed) {
+  const empHead = $('employeeHead');
+  const empRows = $('employeeRows');
+  const empFoot = $('employeeFoot');
+
+  const empStats = {};
+  const monthsList = unique(completed.map(j => completionDateOf(j).slice(0, 7)));
+  const empMonthMap = {};
+
+  completed.forEach(j => {
+    const e = employeeOfCompleted(j);
+    const d = completionDateOf(j);
+    const ym = d.slice(0, 7);
+    if (!empStats[e]) empStats[e] = { count: 0, days: new Set() };
+    empStats[e].count++;
+    if (d) empStats[e].days.add(d);
+    if (!empMonthMap[e]) empMonthMap[e] = {};
+    empMonthMap[e][ym] = (empMonthMap[e][ym] || 0) + 1;
+  });
+
+  const sortedEmps = Object.keys(empStats).sort((a, b) => empStats[b].count - empStats[a].count);
+
+  if (!completed.length) {
+    empHead.innerHTML = '<tr><th>Employee</th><th class="num">Completed</th></tr>';
+    empRows.innerHTML = '<tr><td colspan="2" class="empty">No completed jobs</td></tr>';
+    empFoot.innerHTML = '';
+  } else if (empSummaryMode === 'ranking') {
+    empHead.innerHTML = `<tr>
+      <th>#</th>
+      <th>Employee</th>
+      <th class="num">Completed</th>
+      <th class="num">Share</th>
+      <th class="num">Active Days</th>
+      <th class="num">Avg / Day</th>
+    </tr>`;
+    empRows.innerHTML = sortedEmps.map((e, i) => {
+      const st = empStats[e];
+      const share = completed.length ? ((st.count / completed.length) * 100).toFixed(1) : '0.0';
+      const avg = st.days.size ? (st.count / st.days.size).toFixed(1) : '0.0';
+      return `<tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(e)}</b></td>
+        <td class="num"><b>${st.count}</b></td>
+        <td class="num">${share}%</td>
+        <td class="num">${st.days.size}</td>
+        <td class="num">${avg}</td>
+      </tr>`;
+    }).join('');
+    empFoot.innerHTML = `<tr>
+      <td colspan="2">Total (${sortedEmps.length} employees)</td>
+      <td class="num">${completed.length}</td>
+      <td class="num">100%</td>
+      <td class="num">${new Set(completed.map(completionDateOf)).size}</td>
+      <td class="num"></td>
+    </tr>`;
+  } else {
+    empHead.innerHTML = `<tr>
+      <th class="sticky-col">Employee</th>
+      ${monthsList.map(ym => `<th class="num">${esc(formatPeriodLabel(ym, false))}</th>`).join('')}
+      <th class="num">Total</th>
+    </tr>`;
+    empRows.innerHTML = sortedEmps.map(e => `<tr>
+      <td class="sticky-col"><b>${esc(e)}</b></td>
+      ${monthsList.map(ym => `<td class="num">${empMonthMap[e][ym] || 0}</td>`).join('')}
+      <td class="num"><b>${empStats[e].count}</b></td>
+    </tr>`).join('');
+    empFoot.innerHTML = `<tr>
+      <td class="sticky-col">Monthly Total</td>
+      ${monthsList.map(ym => {
+        const sum = sortedEmps.reduce((acc, e) => acc + (empMonthMap[e][ym] || 0), 0);
+        return `<td class="num">${sum}</td>`;
+      }).join('')}
+      <td class="num">${completed.length}</td>
+    </tr>`;
+  }
+
+  // Period summary table
+  const isDaily = $('view').value === 'daily';
+  $('periodTitle').textContent = isDaily ? 'Daily completion summary' : 'Monthly completion summary';
+  const buckets = {};
+  completed.forEach(j => {
+    const d = completionDateOf(j);
+    if (!d) return;
+    const key = isDaily ? d : d.slice(0, 7);
+    if (!buckets[key]) buckets[key] = { count: 0, people: {} };
+    buckets[key].count++;
+    const e = employeeOfCompleted(j);
+    buckets[key].people[e] = (buckets[key].people[e] || 0) + 1;
+  });
+
+  const keys = Object.keys(buckets).sort().reverse();
+  $('periodRows').innerHTML = keys.map(k => {
+    const b = buckets[k];
+    const topEmp = Object.entries(b.people).sort((a, b2) => b2[1] - a[1])[0];
+    return `<tr>
+      <td>${esc(formatPeriodLabel(k, isDaily))}</td>
+      <td class="num"><b>${b.count}</b></td>
+      <td class="num">${Object.keys(b.people).length}</td>
+      <td>${topEmp ? `${esc(topEmp[0])} (${topEmp[1]})` : '—'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="4" class="empty">No completed jobs for this filter</td></tr>';
+}
+
+function renderCustomerRejected(data, rejected) {
+  const totalByCust = {};
+  data.forEach(j => {
+    totalByCust[j.Customer] = (totalByCust[j.Customer] || 0) + 1;
+  });
+
+  const rejByCust = {};
+  rejected.forEach(j => {
+    if (!rejByCust[j.Customer]) {
+      rejByCust[j.Customer] = { count: 0, latestDate: '', latestReason: '' };
+    }
+    const entry = rejByCust[j.Customer];
+    entry.count++;
+    const rDate = j.RejectedDateTime || j.JobSentTime || '';
+    const rReason = j.ReasonForReject || j.LatestRemark || '';
+    if (!entry.latestDate || rDate >= entry.latestDate) {
+      entry.latestDate = rDate;
+      if (rReason) entry.latestReason = rReason;
+    }
+  });
+
+  const sortedCusts = Object.keys(rejByCust).sort((a, b) => rejByCust[b].count - rejByCust[a].count);
+  $('rejectedSectionNote').textContent = `${rejected.length.toLocaleString()} rejected job${rejected.length === 1 ? '' : 's'} across ${sortedCusts.length} customer${sortedCusts.length === 1 ? '' : 's'}`;
+
+  if (rejectedChart) rejectedChart.destroy();
+  rejectedChart = new Chart($('rejectedChart'), {
+    type: 'bar',
+    data: {
+      labels: sortedCusts,
+      datasets: [{
+        label: 'Rejected Jobs',
+        data: sortedCusts.map(c => rejByCust[c].count),
+        backgroundColor: '#dc3545',
+        borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  if (!sortedCusts.length) {
+    $('rejectedCustomerRows').innerHTML = '<tr><td colspan="6" class="empty">No rejected jobs in this filter</td></tr>';
+    $('rejectedCustomerFoot').innerHTML = '';
+    return;
+  }
+
+  $('rejectedCustomerRows').innerHTML = sortedCusts.map(c => {
+    const r = rejByCust[c];
+    const share = rejected.length ? ((r.count / rejected.length) * 100).toFixed(1) : '0.0';
+    const totalCust = totalByCust[c] || r.count;
+    const rate = totalCust ? ((r.count / totalCust) * 100).toFixed(1) : '0.0';
+    return `<tr class="clickable-row" data-cust-pick="${esc(c)}" title="Click to filter records for ${esc(c)}">
+      <td><b>${esc(c)}</b></td>
+      <td class="num"><span class="pill rejected">${r.count}</span></td>
+      <td class="num">${share}%</td>
+      <td class="num">${totalCust}</td>
+      <td class="num">${rate}%</td>
+      <td class="wrap-cell" title="${esc(r.latestReason)}">${esc(r.latestReason).slice(0, 80) || '<span class="small">—</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  $('rejectedCustomerFoot').innerHTML = `<tr>
+    <td>Total (${sortedCusts.length} customers)</td>
+    <td class="num">${rejected.length}</td>
+    <td class="num">100%</td>
+    <td class="num">${data.length}</td>
+    <td class="num">${data.length ? ((rejected.length / data.length) * 100).toFixed(1) : '0.0'}%</td>
+    <td></td>
+  </tr>`;
+
+  // Allow clicking a customer row to jump to rejected records for that customer
+  document.querySelectorAll('#rejectedCustomerRows tr[data-cust-pick]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const cust = tr.getAttribute('data-cust-pick');
+      $('customer').value = cust;
+      statusQuickFilter = 'REJECTED';
+      document.querySelectorAll('[data-status-filter]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-status-filter') === 'REJECTED');
+      });
+      render();
+      $('jobRows').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+}
+
+function renderRecordsTable(data) {
+  const q = $('search').value.trim().toLowerCase();
+  const rows = data.filter(j => {
+    if (statusQuickFilter === 'COMPLETED' && !isCompleted(j)) return false;
+    if (statusQuickFilter === 'REJECTED' && !isRejected(j)) return false;
+    if (statusQuickFilter === 'OTHER' && (isCompleted(j) || isRejected(j))) return false;
+    if (!q) return true;
+    return [
+      j.JobID, j.JobStatus, j.Customer, j.StyleCode, j.JobCategory,
+      j.CompletedBy, j.RejectedBy, j.AssignedTo, j.LatestRemark, j.ReasonForReject
+    ].some(v => clean(v).toLowerCase().includes(q));
+  }).sort((a, b) => effectiveDateOf(b).localeCompare(effectiveDateOf(a)));
+
+  $('recordCount').textContent = `Showing ${Math.min(rows.length, 500).toLocaleString()} of ${rows.length.toLocaleString()} matching records (${data.length.toLocaleString()} in filter)`;
+
+  $('jobRows').innerHTML = rows.slice(0, 500).map(j => {
+    const pillClass = isCompleted(j) ? '' : (isRejected(j) ? 'rejected' : 'other');
+    const note = isRejected(j) ? (j.ReasonForReject || j.LatestRemark) : (j.LatestRemark || j.ReasonForReject);
+    return `<tr>
+      <td><b>${esc(j.JobID)}</b></td>
+      <td><span class="pill ${pillClass}">${esc(j.JobStatus || 'UNKNOWN')}</span></td>
+      <td>${esc(j.Customer)}</td>
+      <td>${esc(j.StyleCode)}</td>
+      <td>${esc(j.JobCategory)}</td>
+      <td>${esc(j.CompletedBy)}</td>
+      <td>${esc(j.CompletingDateTime)}</td>
+      <td>${esc(j.RejectedBy)}</td>
+      <td>${esc(j.RejectedDateTime)}</td>
+      <td class="wrap-cell" title="${esc(note)}">${esc(note).slice(0, 100)}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" class="empty">No matching records</td></tr>';
+}
+
+async function handleFile(f) {
+  if (!f) return;
+  $('uploadError').style.display = 'none';
+  try {
+    const buf = await f.arrayBuffer();
+    let rawRows = [];
+    if (f.name.toLowerCase().endsWith('.csv')) {
+      const text = new TextDecoder('utf-8').decode(buf);
+      const wb = XLSX.read(text, { type: 'string' });
+      rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null });
+    } else {
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+      const sheetName = wb.SheetNames.includes('Sheet1') ? 'Sheet1' : wb.SheetNames[0];
+      rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: null });
+    }
+
+    const parsed = rawRows.map(normalizeRow).filter(r => r.JobID || r.JobStatus || r.Customer);
+    if (!parsed.length) {
+      throw new Error('No job records were found in the uploaded file.');
+    }
+
+    jobs = parsed;
+    loadedFileName = f.name;
+    statusQuickFilter = 'all';
+    document.querySelectorAll('[data-status-filter]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-status-filter') === 'all');
+    });
+    $('search').value = '';
+
+    setAppLoadedState(true);
+    populateFilters();
+    render();
+  } catch (err) {
+    console.error(err);
+    const msg = `Could not read "${f.name}". Please upload a valid JobTracker Excel (.xlsx/.xls) or .csv file.`;
+    if (!jobs.length) {
+      $('uploadError').textContent = msg;
+      $('uploadError').style.display = 'block';
+    } else {
+      alert(msg);
+    }
+  } finally {
+    $('fileInput').value = '';
+  }
+}
+
+// Event wiring
+['view', 'year', 'month', 'person', 'customer', 'category'].forEach(id => {
+  $(id).addEventListener('change', render);
+});
+$('search').addEventListener('input', () => renderRecordsTable(getFilteredJobs()));
+
+$('fileInput').addEventListener('change', e => handleFile(e.target.files[0]));
+
+const dropZone = $('dropZone');
+['dragenter', 'dragover'].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+  });
+});
+dropZone.addEventListener('drop', e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+$('clearBtn').addEventListener('click', () => {
+  jobs = [];
+  loadedFileName = '';
+  setAppLoadedState(false);
+});
+
+$('exportBtn').addEventListener('click', () => {
+  if (!jobs.length) return;
+  const rows = getFilteredJobs();
+  const headers = [
+    'JobID', 'JobStatus', 'Customer', 'StyleCode', 'JobCategory',
+    'CompletedBy', 'CompletingDateTime', 'RejectedBy', 'RejectedDateTime',
+    'ReasonForReject', 'AssignedTo', 'LatestRemark'
+  ];
+  const csv = [
+    headers.join(','),
+    ...rows.map(r => headers.map(h => '"' + clean(r[h]).replace(/"/g, '""') + '"').join(','))
+  ].join('\n');
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = url;
+  a.download = 'job-completion-filtered.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Tab switchers
+document.querySelectorAll('[data-trend-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    trendMode = btn.getAttribute('data-trend-mode');
+    document.querySelectorAll('[data-trend-mode]').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.querySelectorAll('[data-emp-chart]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    empChartType = btn.getAttribute('data-emp-chart');
+    document.querySelectorAll('[data-emp-chart]').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.querySelectorAll('[data-emp-table]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    empTableMode = btn.getAttribute('data-emp-table');
+    document.querySelectorAll('[data-emp-table]').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.querySelectorAll('[data-emp-summary]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    empSummaryMode = btn.getAttribute('data-emp-summary');
+    document.querySelectorAll('[data-emp-summary]').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.querySelectorAll('[data-status-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    statusQuickFilter = btn.getAttribute('data-status-filter');
+    document.querySelectorAll('[data-status-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    renderRecordsTable(getFilteredJobs());
+  });
+});
+
+// Start blank until a file is uploaded
+setAppLoadedState(false);
+</script>
+</body>
+</html>
